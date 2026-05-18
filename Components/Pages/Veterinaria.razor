@@ -1,0 +1,176 @@
+﻿@page "/veterinaria"
+@using System.Text.Json
+@using Clinica_medica.Models
+
+<div class="container mt-4">
+    <h2 class="text-primary mb-4">Clínica Veterinaria</h2>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Registrar Nuevo Paciente</h5>
+        </div>
+        <div class="card-body">
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Especie a registrar:</label>
+                <select class="form-select" @onchange="CambiarEspecie">
+                    <option value="Perro">Perro</option>
+                    <option value="Gato">Gato</option>
+                    <option value="Ave">Ave</option>
+                </select>
+            </div>
+
+            
+                <select id="Select1" >
+                <option value="Perro">Perro</option>
+                <option value="Gato">Gato</option>
+                <option value="Ave">Ave</option>
+
+                </select>
+
+
+            <hr />
+
+            <EditForm Model="animalActual" OnValidSubmit="GuardarAnimal">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="alert alert-danger" />
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label>Nombre:</label>
+                        <InputText @bind-Value="animalActual.Nombre" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label>Edad (Años):</label>
+                        <InputNumber @bind-Value="animalActual.Edad" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label>Altura (cm):</label>
+                        <InputNumber @bind-Value="animalActual.Altura" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="row bg-light p-3 border rounded mb-3">
+                    <h6 class="text-muted">Datos Específicos de la Especie</h6>
+
+                    @if (animalActual is Perro perro)
+                    {
+                        <div class="col-md-6 mb-3">
+                            <label>Raza:</label>
+                            <InputText @bind-Value="perro.Raza" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Tamaño:</label>
+                            <InputText @bind-Value="perro.Tamaño" class="form-control" />
+                        </div>
+                    }
+                    else if (animalActual is Gato gato)
+                    {
+                        <div class="col-md-6 mb-3">
+                            <label>Pelaje:</label>
+                            <InputText @bind-Value="gato.Pelaje" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3 d-flex align-items-end">
+                            <div class="form-check">
+                                <InputCheckbox @bind-Value="gato.EsDomestico" class="form-check-input" id="esDomestico" />
+                                <label class="form-check-label" for="esDomestico">¿Es Doméstico?</label>
+                            </div>
+                        </div>
+                    }
+                    else if (animalActual is Ave ave)
+                    {
+                        <div class="col-md-6 mb-3">
+                            <label>Tipo de Pico:</label>
+                            <InputText @bind-Value="ave.TipoPico" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3 d-flex align-items-end">
+                            <div class="form-check">
+                                <InputCheckbox @bind-Value="ave.Vuela" class="form-check-input" id="vuela" />
+                                <label class="form-check-label" for="vuela">¿Puede volar?</label>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <button type="submit" class="btn btn-success w-100">Guardar Registro</button>
+            </EditForm>
+        </div>
+    </div>
+
+    <!-- Listado y JSON -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Listado de Pacientes</h5>
+            <span class="badge bg-dark fs-6">
+                Total Registrados: @listaAnimales.Count
+            </span>
+        </div>
+        <div class="card-body">
+            @if (listaAnimales.Count == 0)
+            {
+                <div class="alert alert-info">Aún no hay pacientes registrados.</div>
+            }
+            else
+            {
+                <table class="table table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Especie</th>
+                            <th>Edad</th>
+                            <th>Altura</th>
+                            <th>Características</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var animal in listaAnimales)
+                        {
+                            <tr>
+                                <td>@animal.Nombre</td>
+                                <td><span class="badge bg-primary">@animal.Especie</span></td>
+                                <td>@animal.Edad</td>
+                                <td>@animal.Altura cm</td>
+                                <td>@ObtenerCaracteristicas(animal)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <hr />
+                <h6>Exportación JSON</h6>
+                <pre class="bg-dark text-light p-3 rounded"><code>@jsonExportado</code></pre>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private Animal animalActual = new Perro();
+    private List<Animal> listaAnimales = new List<Animal>();
+    private string jsonExportado = "";
+
+    private void CambiarEspecie(ChangeEventArgs e)
+    {
+        var especieSeleccionada = e.Value?.ToString();
+        animalActual = especieSeleccionada switch
+        {
+            "Gato" => new Gato(),
+            "Ave" => new Ave(),
+            _ => new Perro()
+        };
+    }
+
+    private void GuardarAnimal()
+    {
+        listaAnimales.Add(animalActual);
+        jsonExportado = JsonSerializer.Serialize(listaAnimales, new JsonSerializerOptions { WriteIndented = true });
+        CambiarEspecie(new ChangeEventArgs { Value = animalActual.Especie });
+    }
+
+    private string ObtenerCaracteristicas(Animal animal)
+    {
+        if (animal is Perro p) return $"Raza: {p.Raza} | Tamaño: {p.Tamaño}";
+        if (animal is Gato g) return $"Pelaje: {g.Pelaje} | Doméstico: {(g.EsDomestico ? "Sí" : "No")}";
+        if (animal is Ave a) return $"Pico: {a.TipoPico} | Vuela: {(a.Vuela ? "Sí" : "No")}";
+        return "";
+    }
+}
